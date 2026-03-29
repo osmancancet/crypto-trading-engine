@@ -1,0 +1,35 @@
+# Ortam değişkenleri
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Bot durum dosyaları
+state.json
+status.json
+
+# Loglar
+logs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Additional state/log files
+scalp_state.json
+bot.log
+
+# Claude
+.claude/

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kriptobot — Kontrol Paneli</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: #0a0e17;
+            color: #e0e6ed;
+            min-height: 100vh;
+        }
+        /* ── Layout ─────────────────────────── */
+        .header {
+            background: linear-gradient(135deg, #0d1321 0%, #1a1f36 100%);
+            border-bottom: 1px solid #2a3050;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            font-size: 18px;
+            color: #00d4aa;
+            font-weight: 600;
+        }
+        .header .nav-links a {
+            color: #8892b0;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 13px;
+        }
+        .header .nav-links a:hover { color: #00d4aa; }
+        .header .nav-links a.active { color: #00d4aa; border-bottom: 2px solid #00d4aa; padding-bottom: 2px; }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: #111827;
+            border: 1px solid #1e2a3a;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .card h2 {
+            font-size: 14px;
+            color: #00d4aa;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .card.full-width { grid-column: 1 / -1; }
+
+        /* ── Status Bar ─────────────────────── */
+        .status-bar {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        .status-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-dot.running { background: #00d4aa; box-shadow: 0 0 8px #00d4aa55; }
+        .status-dot.stopped { background: #ff4757; box-shadow: 0 0 8px #ff475755; }
+        .status-text { font-size: 13px; color: #8892b0; }
+        .status-value { color: #e0e6ed; font-weight: 600; }
+
+        /* ── Buttons ────────────────────────── */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-primary { background: #00d4aa; color: #0a0e17; }
+        .btn-primary:hover:not(:disabled) { background: #00eebb; }
+        .btn-danger { background: #ff4757; color: #fff; }
+        .btn-danger:hover:not(:disabled) { background: #ff6b7a; }
+        .btn-secondary { background: #1e2a3a; color: #e0e6ed; border: 1px solid #2a3050; }
+        .btn-secondary:hover:not(:disabled) { background: #2a3050; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        /* ── Forms ──────────────────────────── */
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: #8892b0;
+            margin-bottom: 6px;
+        }
+        .form-row {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+        input[type="text"], input[type="number"], select {
+            background: #0a0e17;
+            border: 1px solid #2a3050;
+            color: #e0e6ed;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            width: 100%;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00d4aa;
+        }
+
+        /* ── Leverage Slider ────────────────── */
+        .leverage-display {
+            font-size: 32px;
+            font-weight: 700;
+            color: #00d4aa;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .leverage-display span { font-size: 18px; color: #8892b0; }
+        input[type="range"] {
+            width: 100%;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #00d4aa, #ff4757);
+            outline: none;
+            margin: 12px 0;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: #e0e6ed;
+            cursor: pointer;
+            border: 2px solid #00d4aa;
+        }
+        .leverage-presets {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+        .leverage-presets .btn {
+            min-width: 44px;
+        }
+
+        /* ── Symbol Tags ────────────────────── */
+        .symbol-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0;
+            min-height: 36px;
+        }
+        .symbol-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #1a2332;
+            border: 1px solid #2a3050;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .symbol-tag .remove-btn {
+            color: #ff4757;
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+            background: none;
+            border: none;
+            font-family: inherit;
+        }
+        .symbol-tag .remove-btn:hover { color: #ff6b7a; }
+
+        /* ── Volume Table ───────────────────── */
+        .volume-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .volume-table th {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid #2a3050;
+            color: #8892b0;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .volume-table td {
+            padding: 8px;
+            border-bottom: 1px solid #1e2a3a;
+        }
+        .volume-table tr:hover { background: #1a2332; }
+        .volume-table .positive { color: #00d4aa; }
+        .volume-table .negative { color: #ff4757; }
+        .volume-table .add-btn {
+            color: #00d4aa;
+            cursor: pointer;
+            background: none;
+            border: 1px solid #00d4aa;
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-family: inherit;
+            font-size: 11px;
+        }
+        .volume-table .add-btn:hover { background: #00d4aa22; }
+        .volume-table .add-btn.added {
+            color: #8892b0;
+            border-color: #2a3050;
+            cursor: default;
+        }
+
+        /* ── Config Info ────────────────────── */
+        .config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .config-item {
+            background: #0a0e17;
+            border-radius: 8px;
+            padding: 12px;
+        }
+        .config-item .label { font-size: 11px; color: #8892b0; text-transform: uppercase; }
+        .config-item .value { font-size: 18px; font-weight: 700; margin-top: 4px; }
+        .config-item .value.green { color: #00d4aa; }
+        .config-item .value.yellow { color: #f0b90b; }
+        .config-item .value.red { color: #ff4757; }
+
+        /* ── Toast ──────────────────────────── */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        .toast {
+            background: #1a2332;
+            border: 1px solid #2a3050;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            animation: slideIn 0.3s ease;
+            max-width: 320px;
+        }
+        .toast.success { border-left: 3px solid #00d4aa; }
+        .toast.error { border-left: 3px solid #ff4757; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ── Responsive ─────────────────────── */
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+            .header { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>KRIPTOBOT KONTROL PANELİ</h1>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/scalp" style="color:#ff9100;border:1px solid rgba(255,145,0,0.4);padding:4px 12px;border-radius:4px;font-weight:700;">SCALP</a>
+            <a href="/control" class="active">Kontrol</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- ── Motor Durumu ─────────────────── -->
+        <div class="card full-width">
+            <h2>Motor Durumu</h2>
+            <div class="config-grid">
+                <div class="config-item">
+                    <div class="label">Durum</div>
+                    <div class="value green" id="engineStatus">Yükleniyor...</div>
+                </div>
+                <div class="config-item">
+                    <div class="label">Piyasa Tipi</div>
+                    <div class="value yellow" id="marketType">—</div>
+                </div>
+                <div class="config-item">
+                    <div class="label">Kaldıraç</div>
+                    <div class="value green" id="currentLeverage">—</div>
+                </div>
+                <div class="config-item">
+                    <div class="label">Strateji Sayısı</div>
+                    <div class="value" id="strategyCount">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Kaldıraç Ayarı ──────────────── -->
+        <div class="card">
+            <h2>Kaldıraç Ayarı</h2>
+            <div class="leverage-display"><span id="leverageValue">5</span>x</div>
+            <input type="range" id="leverageSlider" min="1" max="125" value="5"
+                   oninput="document.getElementById('leverageValue').textContent=this.value">
+            <div class="leverage-presets">
+                <button class="btn btn-secondary btn-sm" onclick="setLeveragePreset(1)">1x</button>
+                <button class="btn btn-secondary btn-sm" onclick="setLeveragePreset(3)">3x</button>
+                <button class="btn btn-secondary btn-sm" onclick="setLeveragePreset(5)">5x</button>
+                <button class="btn btn-secondary btn-sm" onclick="setLeveragePreset(10)">10x</button>
+                <button class="btn btn-secondary btn-sm" onclick="setLeveragePreset(20)">20x</button>
+                <button class="btn btn-secondary btn-sm" onclick="setLeveragePreset(50)">50x</button>
+            </div>
+            <div style="margin-top:14px; text-align:center;">
+                <button class="btn btn-primary" onclick="applyLeverage()">Kaldıracı Uygula</button>
+            </div>
+        </div>
+
+        <!-- ── Aktif Coinler ───────────────── -->
+        <div class="card">
+            <h2>Aktif Coinler</h2>
+            <div class="symbol-list" id="symbolList">
+                <!-- JS ile doldurulacak -->
+            </div>
+            <div class="form-row" style="margin-top:12px;">
+                <input type="text" id="newSymbol" placeholder="ör: ETH/USDT:USDT"
+                       onkeydown="if(event.key==='Enter') addSymbol()">
+                <button class="btn btn-primary" onclick="addSymbol()">Ekle</button>
+            </div>
+        </div>
+
+        <!-- ── Hacim Sıralaması ─────────────── -->
+        <div class="card full-width">
+            <h2>Hacim Sıralaması — En Yüksek Coinler</h2>
+            <div class="form-row" style="margin-bottom:14px;">
+                <div style="flex:1;">
+                    <label>Gösterilecek Coin Sayısı</label>
+                    <input type="number" id="volumeLimit" value="10" min="5" max="50">
+                </div>
+                <div style="flex:1;">
+                    <label>Quote Para Birimi</label>
+                    <select id="volumeQuote">
+                        <option value="USDT" selected>USDT</option>
+                        <option value="BUSD">BUSD</option>
+                        <option value="USD">USD</option>
+                    </select>
+                </div>
+                <div style="display:flex; align-items:flex-end;">
+                    <button class="btn btn-primary" onclick="fetchTopVolume()">Getir</button>
+                </div>
+            </div>
+            <div id="volumeTableWrapper">
+                <p style="color:#8892b0; font-size:13px;">Henüz veri yüklenmedi. "Getir" butonuna tıklayın.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        const API = '';
+
+        // ── Toast Bildirimi ────────────────────
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        // ── Config Yükleme ─────────────────────
+        async function loadConfig() {
+            try {
+                const res = await fetch(`${API}/api/config`);
+                const data = await res.json();
+                if (data.error) {
+                    document.getElementById('engineStatus').textContent = 'Bağlantı Yok';
+                    document.getElementById('engineStatus').className = 'value red';
+                    return;
+                }
+
+                document.getElementById('engineStatus').textContent = data.running ? 'Çalışıyor' : 'Durduruldu';
+                document.getElementById('engineStatus').className = `value ${data.running ? 'green' : 'red'}`;
+                document.getElementById('marketType').textContent = data.market_type.toUpperCase();
+                document.getElementById('currentLeverage').textContent = data.leverage + 'x';
+                document.getElementById('strategyCount').textContent = data.strategy_count;
+
+                // Kaldıraç slider güncelle
+                document.getElementById('leverageSlider').value = data.leverage;
+                document.getElementById('leverageValue').textContent = data.leverage;
+
+                // Sembol listesi
+                renderSymbols(data.symbols);
+            } catch (e) {
+                document.getElementById('engineStatus').textContent = 'Bağlantı Hatası';
+                document.getElementById('engineStatus').className = 'value red';
+            }
+        }
+
+        // ── Sembol Yönetimi ────────────────────
+        function renderSymbols(symbols) {
+            const list = document.getElementById('symbolList');
+            list.innerHTML = '';
+            symbols.forEach(s => {
+                const tag = document.createElement('div');
+                tag.className = 'symbol-tag';
+                tag.innerHTML = `
+                    <span>${s}</span>
+                    ${symbols.length > 1
+                        ? `<button class="remove-btn" onclick="removeSymbol('${s}')">&times;</button>`
+                        : ''}
+                `;
+                list.appendChild(tag);
+            });
+        }
+
+        async function addSymbol() {
+            const input = document.getElementById('newSymbol');
+            const symbol = input.value.trim();
+            if (!symbol) return;
+
+            try {
+                const res = await fetch(`${API}/api/symbols/add`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol }),
+                });
+                const data = await res.json();
+                if (data.error) {
+                    showToast(data.error, 'error');
+                } else {
+                    showToast(`${symbol} eklendi`);
+                    renderSymbols(data.symbols);
+                    input.value = '';
+                }
+            } catch (e) {
+                showToast('Bağlantı hatası', 'error');
+            }
+        }
+
+        async function removeSymbol(symbol) {
+            try {
+                const res = await fetch(`${API}/api/symbols/remove`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol }),
+                });
+                const data = await res.json();
+                if (data.error) {
+                    showToast(data.error, 'error');
+                } else {
+                    showToast(`${symbol} çıkarıldı`);
+                    renderSymbols(data.symbols);
+                }
+            } catch (e) {
+                showToast('Bağlantı hatası', 'error');
+            }
+        }
+
+        async function addSymbolFromTable(symbol) {
+            try {
+                const res = await fetch(`${API}/api/symbols/add`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol }),
+                });
+                const data = await res.json();
+                if (data.error) {
+                    showToast(data.error, 'error');
+                } else {
+                    showToast(`${symbol} eklendi`);
+                    renderSymbols(data.symbols);
+                    // Tablodaki butonu güncelle
+                    const btns = document.querySelectorAll('.volume-table .add-btn');
+                    btns.forEach(btn => {
+                        if (btn.dataset.symbol === symbol) {
+                            btn.textContent = 'Eklendi';
+                            btn.classList.add('added');
+                        }
+                    });
+                }
+            } catch (e) {
+                showToast('Bağlantı hatası', 'error');
+            }
+        }
+
+        // ── Kaldıraç ──────────────────────────
+        function setLeveragePreset(val) {
+            document.getElementById('leverageSlider').value = val;
+            document.getElementById('leverageValue').textContent = val;
+        }
+
+        async function applyLeverage() {
+            const leverage = parseInt(document.getElementById('leverageSlider').value);
+            try {
+                const res = await fetch(`${API}/api/leverage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ leverage }),
+                });
+                const data = await res.json();
+                if (data.error) {
+                    showToast(data.error, 'error');
+                } else {
+                    showToast(`Kaldıraç ${leverage}x olarak ayarlandı`);
+                    document.getElementById('currentLeverage').textContent = leverage + 'x';
+                    if (data.warnings) {
+                        data.warnings.forEach(w => showToast(w, 'error'));
+                    }
+                }
+            } catch (e) {
+                showToast('Bağlantı hatası', 'error');
+            }
+        }
+
+        // ── Top Volume ─────────────────────────
+        async function fetchTopVolume() {
+            const limit = document.getElementById('volumeLimit').value;
+            const quote = document.getElementById('volumeQuote').value;
+            const wrapper = document.getElementById('volumeTableWrapper');
+            wrapper.innerHTML = '<p style="color:#8892b0; font-size:13px;">Yükleniyor...</p>';
+
+            try {
+                const res = await fetch(`${API}/api/top-volume?limit=${limit}&quote=${quote}`);
+                const data = await res.json();
+                if (data.error) {
+                    wrapper.innerHTML = `<p style="color:#ff4757; font-size:13px;">${data.error}</p>`;
+                    return;
+                }
+
+                // Aktif sembolleri al
+                let activeSymbols = [];
+                try {
+                    const cfgRes = await fetch(`${API}/api/config`);
+                    const cfgData = await cfgRes.json();
+                    activeSymbols = cfgData.symbols || [];
+                } catch (e) {}
+
+                let html = `<table class="volume-table">
+                    <thead><tr>
+                        <th>#</th><th>Sembol</th><th>Son Fiyat</th>
+                        <th>24s Hacim</th><th>Değişim</th><th></th>
+                    </tr></thead><tbody>`;
+
+                data.coins.forEach((c, i) => {
+                    const isActive = activeSymbols.includes(c.symbol);
+                    const changeCls = c.change_pct >= 0 ? 'positive' : 'negative';
+                    const changeSign = c.change_pct >= 0 ? '+' : '';
+                    const vol = c.volume_24h >= 1e9
+                        ? (c.volume_24h / 1e9).toFixed(2) + 'B'
+                        : c.volume_24h >= 1e6
+                        ? (c.volume_24h / 1e6).toFixed(2) + 'M'
+                        : c.volume_24h.toLocaleString();
+
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td><strong>${c.symbol}</strong></td>
+                        <td>$${c.last_price.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td>$${vol}</td>
+                        <td class="${changeCls}">${changeSign}${c.change_pct.toFixed(2)}%</td>
+                        <td>
+                            <button class="add-btn ${isActive ? 'added' : ''}"
+                                    data-symbol="${c.symbol}"
+                                    ${isActive ? 'disabled' : ''}
+                                    onclick="addSymbolFromTable('${c.symbol}')">
+                                ${isActive ? 'Aktif' : 'Ekle'}
+                            </button>
+                        </td>
+                    </tr>`;
+                });
+
+                html += '</tbody></table>';
+                wrapper.innerHTML = html;
+            } catch (e) {
+                wrapper.innerHTML = '<p style="color:#ff4757; font-size:13px;">Bağlantı hatası</p>';
+            }
+        }
+
+        // ── Otomatik yükleme ───────────────────
+        loadConfig();
+        setInterval(loadConfig, 5000);
+    </script>
+</body>
+</html>

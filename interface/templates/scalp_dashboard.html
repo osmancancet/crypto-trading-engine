@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kriptobot — Scalp Terminal</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0a0e17; color:#e1e5eb; font-family:'SF Mono','Fira Code','Courier New',monospace; font-size:13px; }
+a { color:#4fc3f7; text-decoration:none; }
+
+/* Layout */
+.header { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:linear-gradient(180deg,#0d1320 0%,#0a0e17 100%); border-bottom:1px solid #1a2332; }
+.header h1 { font-size:16px; color:#ff9100; letter-spacing:2px; }
+.header .nav-links { display:flex; align-items:center; gap:16px; }
+.header .nav-links a { color:#7b8a9e; font-size:12px; }
+.header .nav-links a:hover { color:#4fc3f7; }
+.header .nav-links a.active { color:#ff9100; border-bottom:2px solid #ff9100; padding-bottom:2px; }
+
+.container { display:grid; grid-template-columns:260px 1fr; gap:0; height:calc(100vh - 48px); }
+.sidebar { background:#0d1320; border-right:1px solid #1a2332; overflow-y:auto; padding:0; }
+.main { display:flex; flex-direction:column; overflow-y:auto; padding:0; }
+
+/* Cards */
+.card { background:#111927; border:1px solid #1a2332; border-radius:8px; margin:8px; padding:14px; }
+.card-title { color:#7b8a9e; font-size:10px; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; font-weight:600; }
+
+/* Badges */
+.badge { display:inline-block; padding:3px 10px; border-radius:4px; font-size:10px; font-weight:700; letter-spacing:0.5px; }
+.badge-scalp { background:linear-gradient(135deg,rgba(255,145,0,0.25),rgba(255,87,34,0.15)); color:#ff9100; border:1px solid rgba(255,145,0,0.5); }
+.badge-paper { background:linear-gradient(135deg,rgba(0,230,118,0.2),rgba(0,230,118,0.1)); color:#00e676; border:1px solid rgba(0,230,118,0.4); }
+
+/* Signal Tags */
+.tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:700; }
+.tag-long { background:rgba(0,230,118,0.15); color:#00e676; }
+.tag-short { background:rgba(255,23,68,0.15); color:#ff1744; }
+.tag-hold { background:rgba(123,138,158,0.15); color:#7b8a9e; }
+
+/* PnL */
+.pnl-positive { color:#00e676; }
+.pnl-negative { color:#ff1744; }
+
+/* Stats Grid */
+.stats-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; padding:8px; }
+.stat-box { background:#111927; border:1px solid #1a2332; border-radius:8px; padding:14px; text-align:center; }
+.stat-value { font-size:20px; font-weight:700; margin:4px 0; }
+.stat-label { color:#7b8a9e; font-size:9px; text-transform:uppercase; letter-spacing:1px; }
+
+/* Analysis Table */
+.analysis-table { width:100%; border-collapse:collapse; font-size:11px; }
+.analysis-table th { color:#7b8a9e; text-align:left; padding:8px 6px; border-bottom:1px solid #1a2332; font-size:9px; text-transform:uppercase; letter-spacing:1px; }
+.analysis-table td { padding:7px 6px; border-bottom:1px solid rgba(26,35,50,0.5); }
+.analysis-table tr:hover { background:rgba(79,195,247,0.03); }
+
+/* Strategy tags */
+.strat-tag { display:inline-block; padding:1px 5px; border-radius:3px; font-size:9px; font-weight:600; margin:0 1px; }
+.strat-long { background:rgba(0,230,118,0.15); color:#00e676; }
+.strat-short { background:rgba(255,23,68,0.15); color:#ff1744; }
+.strat-hold { background:rgba(123,138,158,0.1); color:#556070; }
+
+/* Trade table */
+.trade-table { width:100%; border-collapse:collapse; font-size:11px; }
+.trade-table th { color:#7b8a9e; text-align:left; padding:8px 6px; border-bottom:1px solid #1a2332; font-size:9px; text-transform:uppercase; letter-spacing:1px; }
+.trade-table td { padding:8px 6px; border-bottom:1px solid rgba(26,35,50,0.5); }
+.trade-table tr:hover { background:rgba(79,195,247,0.03); }
+
+/* Buttons */
+.btn { padding:6px 14px; border:none; border-radius:6px; font-family:inherit; font-size:11px; cursor:pointer; font-weight:600; transition:all 0.2s; }
+.btn-primary { background:linear-gradient(135deg,#ff9100,#ff6d00); color:#fff; }
+.btn-primary:hover { box-shadow:0 4px 12px rgba(255,145,0,0.3); }
+.btn-danger { background:rgba(255,23,68,0.15); color:#ff1744; border:1px solid rgba(255,23,68,0.3); }
+.btn-danger:hover { background:rgba(255,23,68,0.25); }
+.btn-sm { padding:4px 10px; font-size:10px; border-radius:4px; }
+
+/* Position card */
+.pos-card { background:#0d1320; border:1px solid #1a2332; border-radius:6px; padding:10px; margin:6px 0; position:relative; }
+.pos-header { display:flex; justify-content:space-between; margin-bottom:6px; align-items:center; }
+.pos-detail { display:grid; grid-template-columns:1fr 1fr; gap:3px; font-size:11px; color:#7b8a9e; }
+
+/* Toggle */
+.toggle-wrap { display:flex; align-items:center; gap:10px; }
+.toggle { position:relative; width:44px; height:22px; cursor:pointer; }
+.toggle input { opacity:0; width:0; height:0; }
+.toggle .slider { position:absolute; inset:0; background:#1a2332; border-radius:11px; transition:0.3s; }
+.toggle .slider:before { content:""; position:absolute; width:16px; height:16px; left:3px; bottom:3px; background:#7b8a9e; border-radius:50%; transition:0.3s; }
+.toggle input:checked + .slider { background:linear-gradient(135deg,#ff9100,#ff6d00); }
+.toggle input:checked + .slider:before { transform:translateX(22px); background:#fff; }
+
+/* Scalp glow effect */
+.scalp-glow { text-shadow: 0 0 10px rgba(255,145,0,0.3); }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1 class="scalp-glow">SCALP TERMINAL</h1>
+  <div class="nav-links">
+    <span class="badge badge-scalp">SCALP</span>
+    <span class="badge badge-paper">PAPER TRADING</span>
+    <span class="badge" style="background:rgba(255,145,0,0.1);color:#ff9100;border:1px solid rgba(255,145,0,0.3);">1M</span>
+    <span class="badge" style="background:rgba(255,145,0,0.1);color:#ff9100;border:1px solid rgba(255,145,0,0.3);" id="leverageBadge">20X</span>
+    <span class="badge" style="background:rgba(79,195,247,0.1);color:#4fc3f7;border:1px solid rgba(79,195,247,0.3);" id="coinCount">0 Coin</span>
+    <a href="/">Ana Terminal</a>
+    <a href="/scalp" class="active">Scalp</a>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <!-- Auto Trade Toggle -->
+    <div class="card">
+      <div class="card-title">Otomatik Al/Sat</div>
+      <div class="toggle-wrap">
+        <label class="toggle">
+          <input type="checkbox" id="autoTrade" checked onchange="toggleAutoTrade()">
+          <span class="slider"></span>
+        </label>
+        <span id="autoTradeStatus" style="color:#ff9100;font-weight:700;">AKTİF</span>
+        <span style="color:#7b8a9e;font-size:11px;">● canlı</span>
+      </div>
+    </div>
+
+    <!-- Bakiye -->
+    <div class="card">
+      <div class="card-title">Scalp Bakiye</div>
+      <div id="balance" style="font-size:22px;font-weight:700;color:#ff9100;">$200.00</div>
+      <div style="color:#7b8a9e;font-size:10px;margin-top:4px;">Ayrı Paper Bakiye</div>
+    </div>
+
+    <!-- Açık Pozisyonlar -->
+    <div class="card">
+      <div class="card-title">Açık Pozisyonlar <span id="openCount">0</span></div>
+      <div id="openPositions">
+        <div style="color:#556070;font-size:11px;">Pozisyon yok</div>
+      </div>
+      <button class="btn btn-danger btn-sm" style="width:100%;margin-top:8px;" onclick="closeAll()">Tümünü Kapat</button>
+    </div>
+
+    <!-- Günlük PnL -->
+    <div class="card">
+      <div class="card-title">Günlük PnL</div>
+      <div id="dailyPnl" style="font-size:18px;font-weight:700;">$0.00</div>
+      <div style="margin-top:6px;font-size:12px;">
+        Açık PnL: <span id="unrealizedPnl" style="font-weight:700;">$0.00</span>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#7b8a9e;">
+        İşlem: <span id="tradeCount">0</span><br>
+        Komisyon: <span id="totalCommission" style="color:#ff1744;">$0.00</span><br>
+        Günlük Değişim: <span id="dailyChange">0.00%</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Toplam İşlem</div>
+        <div class="stat-value" id="totalTrades">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Win Rate</div>
+        <div class="stat-value" id="winRate">0%</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Toplam PnL</div>
+        <div class="stat-value" id="totalPnl">$0.00</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Profit Factor</div>
+        <div class="stat-value" id="profitFactor">0.00</div>
+      </div>
+    </div>
+
+    <!-- Coin Analiz Tablosu -->
+    <div class="card" style="margin:0 8px;">
+      <div class="card-title">Coin Analiz Tablosu <span style="color:#00e676;">● her 5sn</span></div>
+      <table class="analysis-table">
+        <thead>
+          <tr>
+            <th>Coin</th>
+            <th>Fiyat</th>
+            <th>Sinyal</th>
+            <th>Long</th>
+            <th>Short</th>
+            <th>Stratejiler</th>
+          </tr>
+        </thead>
+        <tbody id="analysisBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Shadow Tracking -->
+    <div class="card" style="margin:0 8px 8px;">
+      <div class="card-title">
+        SL Sonrası Takip (Shadow Tracking)
+        <button class="btn btn-primary btn-sm" onclick="toggleShadow()" id="shadowToggle">Göster</button>
+      </div>
+      <div id="shadowSection" style="display:none;">
+        <div id="shadowEmpty" style="color:#556070;font-size:11px;padding:8px 0;">Takipte pozisyon yok</div>
+        <table class="trade-table" id="shadowTable" style="display:none;">
+          <thead>
+            <tr>
+              <th>Sembol</th>
+              <th>Yön</th>
+              <th>Giriş</th>
+              <th>SL Çıkış</th>
+              <th>TP Hedef</th>
+              <th>Maks Fiyat</th>
+              <th>Sonuç</th>
+              <th>Süre</th>
+            </tr>
+          </thead>
+          <tbody id="shadowBody"></tbody>
+        </table>
+        <div style="margin-top:8px;font-size:10px;color:#7b8a9e;">
+          <span id="shadowStats"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Son İşlemler -->
+    <div class="card" style="margin:8px;">
+      <div class="card-title">Son İşlemler</div>
+      <table class="trade-table">
+        <thead>
+          <tr>
+            <th>Sembol</th>
+            <th>Yön</th>
+            <th>Giriş</th>
+            <th>Çıkış</th>
+            <th>Kaldıraç</th>
+            <th>Komisyon</th>
+            <th>Net PnL</th>
+            <th>Açılış</th>
+            <th>Kapanış</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody id="tradesBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Helpers ──────────────────────────────────────────────────
+function fmt(v) {
+  if (v == null) return '—';
+  const n = parseFloat(v);
+  if (isNaN(n)) return v;
+  if (Math.abs(n) < 0.0001) return n.toFixed(8);
+  if (Math.abs(n) < 0.01)   return n.toFixed(6);
+  if (Math.abs(n) < 1)      return n.toFixed(4);
+  if (Math.abs(n) < 100)    return n.toFixed(3);
+  return n.toFixed(2);
+}
+
+function pnlClass(v) { return v >= 0 ? 'pnl-positive' : 'pnl-negative'; }
+
+function signalTag(s) {
+  if (!s) return '<span class="tag tag-hold">HOLD</span>';
+  const sl = s.toUpperCase();
+  if (sl === 'LONG') return '<span class="tag tag-long">LONG</span>';
+  if (sl === 'SHORT') return '<span class="tag tag-short">SHORT</span>';
+  return '<span class="tag tag-hold">HOLD</span>';
+}
+
+function stratTag(name, signal) {
+  const sl = (signal || '').toUpperCase();
+  let cls = 'strat-hold';
+  if (sl === 'LONG') cls = 'strat-long';
+  if (sl === 'SHORT') cls = 'strat-short';
+  return `<span class="strat-tag ${cls}">${name}</span>`;
+}
+
+// ── WebSocket ────────────────────────────────────────────────
+let ws;
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws/scalp`);
+  ws.onmessage = (e) => {
+    try { update(JSON.parse(e.data)); } catch(err) { console.error(err); }
+  };
+  ws.onclose = () => setTimeout(connect, 2000);
+  ws.onerror = () => ws.close();
+}
+connect();
+
+function update(d) {
+  // PnL
+  if (d.pnl) {
+    const pnl = d.pnl;
+    document.getElementById('balance').textContent = '$' + (pnl.paper_balance || 200).toFixed(2);
+    document.getElementById('balance').className = pnlClass(pnl.realized_pnl);
+
+    const dpnl = document.getElementById('dailyPnl');
+    dpnl.textContent = '$' + (pnl.realized_pnl || 0).toFixed(2);
+    dpnl.className = pnlClass(pnl.realized_pnl);
+
+    document.getElementById('tradeCount').textContent = pnl.trade_count || 0;
+    document.getElementById('totalCommission').textContent = '-$' + Math.abs(pnl.total_commission || 0).toFixed(2);
+
+    const dc = document.getElementById('dailyChange');
+    dc.textContent = (pnl.daily_loss_pct || 0).toFixed(2) + '%';
+    dc.className = pnlClass(pnl.daily_loss_pct || 0);
+
+    document.getElementById('openCount').textContent = pnl.open_positions || 0;
+
+    const upnl = pnl.unrealized_pnl || 0;
+    const upnlEl = document.getElementById('unrealizedPnl');
+    upnlEl.textContent = (upnl >= 0 ? '+$' : '-$') + Math.abs(upnl).toFixed(2);
+    upnlEl.className = pnlClass(upnl);
+  }
+
+  // Stats
+  if (d.stats) {
+    document.getElementById('totalTrades').textContent = d.stats.total_trades || 0;
+
+    const wr = document.getElementById('winRate');
+    wr.textContent = (d.stats.win_rate || 0).toFixed(1) + '%';
+    wr.style.color = (d.stats.win_rate || 0) >= 50 ? '#00e676' : '#ff1744';
+
+    const tp = document.getElementById('totalPnl');
+    tp.textContent = '$' + (d.stats.total_pnl || 0).toFixed(2);
+    tp.className = 'stat-value ' + pnlClass(d.stats.total_pnl || 0);
+
+    document.getElementById('profitFactor').textContent = (d.stats.profit_factor || 0).toFixed(2);
+  }
+
+  // Config
+  if (d.config) {
+    document.getElementById('leverageBadge').textContent = (d.config.leverage || 20) + 'X';
+    document.getElementById('coinCount').textContent = (d.symbols || []).length + ' Coin';
+  }
+
+  // Auto trade
+  if (d.auto_trade !== undefined) {
+    document.getElementById('autoTrade').checked = d.auto_trade;
+    const st = document.getElementById('autoTradeStatus');
+    st.textContent = d.auto_trade ? 'AKTİF' : 'KAPALI';
+    st.style.color = d.auto_trade ? '#ff9100' : '#7b8a9e';
+  }
+
+  // Open positions
+  if (d.open_positions) {
+    const container = document.getElementById('openPositions');
+    if (d.open_positions.length === 0) {
+      container.innerHTML = '<div style="color:#556070;font-size:11px;">Pozisyon yok</div>';
+    } else {
+      container.innerHTML = d.open_positions.map(p => {
+        const sideColor = p.side === 'buy' ? '#00e676' : '#ff1744';
+        const sideText = p.side === 'buy' ? 'LONG' : 'SHORT';
+        const upnl = p.unrealized_pnl || 0;
+        const upnlColor = upnl >= 0 ? '#00e676' : '#ff1744';
+        const upnlSign = upnl >= 0 ? '+' : '';
+        return `<div class="pos-card">
+          <div class="pos-header">
+            <span style="font-weight:700;color:#fff;">${p.symbol.split('/')[0]}</span>
+            <span style="color:${sideColor};font-weight:700;font-size:11px;">${sideText} ${p.leverage}x</span>
+          </div>
+          <div style="font-size:16px;font-weight:700;color:${upnlColor};margin:4px 0;">${upnlSign}$${upnl.toFixed(2)}</div>
+          <div class="pos-detail">
+            <span>Giriş: <span style="color:#fff;">${fmt(p.entry_price)}</span></span>
+            <span>Şuan: <span style="color:${upnlColor};">${fmt(p.current_price)}</span></span>
+            <span>SL: <span style="color:#ff1744;">${fmt(p.stop_loss)}</span></span>
+            <span>TP: <span style="color:#00e676;">${fmt(p.take_profit)}</span></span>
+            <span>Liq: <span style="color:#ff6d00;">${p.liq_price ? fmt(p.liq_price) : '—'}</span></span>
+            <span>Margin: <span style="color:#fff;">$${p.margin}</span></span>
+          </div>
+          <div style="font-size:9px;color:#7b8a9e;margin-top:4px;text-align:right;">CROSS MARGIN</div>
+          <button class="btn btn-danger btn-sm" style="width:100%;margin-top:6px;" onclick="closePos('${p.id}')">Kapat</button>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Analysis table
+  if (d.analyses) {
+    const body = document.getElementById('analysisBody');
+    const entries = Object.values(d.analyses).sort((a,b) => {
+      const sa = Math.max(a.long_score||0, a.short_score||0);
+      const sb = Math.max(b.long_score||0, b.short_score||0);
+      return sb - sa;
+    });
+    body.innerHTML = entries.map(a => {
+      const coin = (a.symbol || '').split('/')[0];
+      const longS = (a.long_score || 0).toFixed(1);
+      const shortS = (a.short_score || 0).toFixed(1);
+      const longColor = (a.long_score||0) >= 1.0 ? '#00e676' : '#7b8a9e';
+      const shortColor = (a.short_score||0) >= 1.0 ? '#ff1744' : '#7b8a9e';
+      const strats = (a.strategies || []).map(s => stratTag(s.name, s.signal)).join(' ');
+      return `<tr>
+        <td style="font-weight:700;color:#fff;">${coin}</td>
+        <td>$${fmt(a.price)}</td>
+        <td>${signalTag(a.signal)}</td>
+        <td style="color:${longColor};">${longS}</td>
+        <td style="color:${shortColor};">${shortS}</td>
+        <td>${strats}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Shadow tracking
+  if (d.shadow_positions !== undefined) {
+    renderShadow(d.shadow_positions);
+  }
+
+  // Recent trades
+  if (d.recent_trades) {
+    const body = document.getElementById('tradesBody');
+    const fmtTime = (ts) => {
+      if (!ts) return '--';
+      try { const d2 = new Date(ts); return d2.toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}); } catch(e) { return '--'; }
+    };
+    body.innerHTML = d.recent_trades.slice().reverse().map(t => {
+      const coin = (t.symbol || '').split('/')[0];
+      const sideColor = t.side === 'buy' ? '#00e676' : '#ff1744';
+      const sideText = t.side === 'buy' ? 'LONG' : 'SHORT';
+      return `<tr>
+        <td style="font-weight:700;">${coin}</td>
+        <td style="color:${sideColor};font-weight:700;">${sideText}</td>
+        <td>${fmt(t.entry_price)}</td>
+        <td>${fmt(t.exit_price)}</td>
+        <td>${t.leverage}x</td>
+        <td style="color:#ff9100;">-$${Math.abs(t.commission || 0).toFixed(2)}</td>
+        <td class="${pnlClass(t.pnl)}">$${(t.pnl || 0).toFixed(4)}</td>
+        <td style="color:#7b8a9e;font-size:10px;">${fmtTime(t.opened_at)}</td>
+        <td style="color:#7b8a9e;font-size:10px;">${fmtTime(t.closed_at)}</td>
+        <td>${t.status}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+// ── Shadow Tracking ─────────────────────────────────────────
+let shadowVisible = false;
+function toggleShadow() {
+  shadowVisible = !shadowVisible;
+  document.getElementById('shadowSection').style.display = shadowVisible ? 'block' : 'none';
+  document.getElementById('shadowToggle').textContent = shadowVisible ? 'Gizle' : 'Göster';
+}
+
+function renderShadow(shadows) {
+  if (!shadows || shadows.length === 0) {
+    document.getElementById('shadowEmpty').style.display = 'block';
+    document.getElementById('shadowTable').style.display = 'none';
+    document.getElementById('shadowStats').textContent = '';
+    return;
+  }
+  document.getElementById('shadowEmpty').style.display = 'none';
+  document.getElementById('shadowTable').style.display = 'table';
+
+  const body = document.getElementById('shadowBody');
+  body.innerHTML = shadows.map(s => {
+    const coin = (s.symbol || '').split('/')[0];
+    const sideColor = s.side === 'buy' ? '#00e676' : '#ff1744';
+    const sideText = s.side === 'buy' ? 'LONG' : 'SHORT';
+    const wouldTp = s.would_tp;
+    const resultText = wouldTp ? 'TP ULAŞTI' : 'İZLENİYOR...';
+    const resultColor = wouldTp ? '#ff9100' : '#7b8a9e';
+    const resultBg = wouldTp ? 'rgba(255,145,0,0.15)' : 'rgba(123,138,158,0.1)';
+
+    // Favorable price delta
+    let favDelta = '';
+    if (s.max_favorable && s.sl_exit_price) {
+      const diff = s.side === 'buy'
+        ? (s.max_favorable - s.sl_exit_price)
+        : (s.sl_exit_price - s.max_favorable);
+      const pct = (diff / s.sl_exit_price * 100).toFixed(3);
+      favDelta = diff >= 0 ? `+${pct}%` : `${pct}%`;
+    }
+
+    // Time elapsed
+    let elapsed = '—';
+    if (s.sl_time) {
+      const slDate = new Date(s.sl_time);
+      const now = new Date();
+      const secs = Math.floor((now - slDate) / 1000);
+      if (s.tp_reached_at) {
+        const tpDate = new Date(s.tp_reached_at);
+        const tpSecs = Math.floor((tpDate - slDate) / 1000);
+        elapsed = tpSecs + 'sn';
+      } else {
+        elapsed = secs < 300 ? secs + 'sn' : '5dk+';
+      }
+    }
+
+    return `<tr>
+      <td style="font-weight:700;color:#fff;">${coin}</td>
+      <td style="color:${sideColor};font-weight:700;">${sideText}</td>
+      <td>${fmt(s.entry_price)}</td>
+      <td style="color:#ff1744;">${fmt(s.sl_exit_price)}</td>
+      <td style="color:#00e676;">${fmt(s.take_profit)}</td>
+      <td style="color:#4fc3f7;">${fmt(s.max_favorable)} <span style="font-size:9px;color:#7b8a9e;">${favDelta}</span></td>
+      <td><span style="color:${resultColor};background:${resultBg};padding:2px 6px;border-radius:3px;font-weight:700;font-size:10px;">${resultText}</span></td>
+      <td style="color:#7b8a9e;">${elapsed}</td>
+    </tr>`;
+  }).join('');
+
+  // Stats
+  const total = shadows.length;
+  const reached = shadows.filter(s => s.would_tp).length;
+  const statsEl = document.getElementById('shadowStats');
+  if (total > 0) {
+    const pct = ((reached / total) * 100).toFixed(0);
+    statsEl.innerHTML = `Toplam: ${total} | TP'ye Ulaşan: <span style="color:#ff9100;font-weight:700;">${reached}</span> (${pct}%) | SL Doğru: <span style="color:#00e676;font-weight:700;">${total - reached}</span>`;
+  }
+}
+
+// ── Actions ──────────────────────────────────────────────────
+async function toggleAutoTrade() {
+  await fetch('/api/scalp/auto-trade', {method:'POST'});
+}
+
+async function closePos(id) {
+  await fetch('/api/scalp/positions/close', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({position_id: id})
+  });
+}
+
+async function closeAll() {
+  if (!confirm('Tüm scalp pozisyonlarını kapatmak istediğinize emin misiniz?')) return;
+  await fetch('/api/scalp/positions/close-all', {method:'POST'});
+}
+</script>
+</body>
+</html>
